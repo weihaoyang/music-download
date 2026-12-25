@@ -1,7 +1,9 @@
 node_modules/
+dist/
 .work/
 .selftest/
 config.json
 *.log
 .qq-cookie.txt
 .qq-cookie.json
+.vercel

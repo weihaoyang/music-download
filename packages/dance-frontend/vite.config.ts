@@ -4,7 +4,7 @@ import path from 'node:path';
 
 export default defineConfig({
   plugins: [react()],
-  base: './',
+  base: '/',
   resolve: {
     alias: {
       // semi-ui 的 exports 未导出 dist/css，这里直接指到真实文件
@@ -20,4 +20,3 @@ export default defineConfig({
     },
   },
 });
-

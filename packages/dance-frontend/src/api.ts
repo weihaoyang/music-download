@@ -1,11 +1,29 @@
+import { broadcastSync, getRoomId } from './sync';
+
 export interface ApiEnvelope {
   ok?: boolean;
   error?: string;
   message?: string;
 }
 
+export interface StorageSyncInfo {
+  storageMode?: 'postgres' | 'ephemeral-tmp';
+  ephemeral?: boolean;
+  label?: string;
+  room?: string;
+  shareState?: string;
+}
+
+export function withRoom(path: string): string {
+  if (!path.startsWith('/api/')) return path;
+  const room = getRoomId();
+  const sep = path.includes('?') ? '&' : '?';
+  if (/[?&]room=/.test(path)) return path;
+  return `${path}${sep}room=${encodeURIComponent(room)}`;
+}
+
 export async function api<T = any>(path: string, opts?: RequestInit): Promise<T> {
-  const r = await fetch(path, opts);
+  const r = await fetch(withRoom(path), opts);
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.ok === false) throw new Error(j.message || j.error || `HTTP ${r.status}`);
   return j as T;
@@ -14,7 +32,7 @@ export async function api<T = any>(path: string, opts?: RequestInit): Promise<T>
 export const post = <T = any,>(path: string, body: unknown): Promise<T> =>
   api<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
-/* 管理端口令（localStorage），用于 /api/settings、/api/library/download 等 admin 接口 */
+/* 管理端口令（localStorage），用于 /api/settings 等管理接口 */
 const ADMIN_KEY = 'dance.adminToken';
 export function getAdminToken(): string {
   try {
@@ -62,7 +80,14 @@ export function setTheme(t: ThemeMode): void {
   applyTheme(t);
 }
 
-/* 播放队列（跨页面/标签共享），供独立全屏播放页 /play 读取 */
+/* 播放队列（跨页面/标签共享），供独立全屏播放页 /play 与大屏 /wall 读取 */
+export interface SynthSpec {
+  rootMidi?: number;
+  scale?: 'major' | 'minor' | 'pentatonic' | 'latin';
+  groove?: 'waltz' | 'slow4' | 'pingsi' | 'bingsi' | 'vwaltz' | 'rumba' | 'jive' | 'group';
+  patternSeed?: number;
+}
+
 export interface QueueItem {
   mid: string;
   name: string;
@@ -76,18 +101,25 @@ export interface QueueItem {
   durationMs?: number;
   /** 整体响度 LUFS（用于播放增益/响度归一化） */
   loudness?: number | null;
-  /** BPM（用于大屏展示） */
+  /** BPM（用于大屏展示与 Web Audio 合成） */
   bpm?: number | null;
+  meter?: string | null;
   /** 曲风（舒缓/中/欢快） */
   mood?: string | null;
+  stability?: number | null;
+  source?: string | null;
+  synth?: SynthSpec | null;
 }
+
 const QUEUE_KEY = 'dance.queue';
 export function setQueue(items: QueueItem[], index = 0): void {
+  const payload = { items, index, ts: Date.now() };
   try {
-    localStorage.setItem(QUEUE_KEY, JSON.stringify({ items, index, ts: Date.now() }));
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(payload));
   } catch {
     /* ignore */
   }
+  broadcastSync({ type: 'wall-queue', room: getRoomId(), payload });
 }
 export function getQueue(): { items: QueueItem[]; index: number } | null {
   try {
@@ -115,14 +147,13 @@ export interface LibrarySong {
   stability?: number | null;
   suitable?: boolean | null;
   warning?: string | null;
-  /** 来源：qqmusic / netease / local / http / pan */
   source?: string | null;
-  /** schema v2：归属与溯源 */
+  synth?: SynthSpec | null;
+  lrc?: string;
   provenance?: { rights: 'external' | 'club'; edited: boolean; origin?: unknown; note?: string | null } | null;
-  /** 建议人工复核 */
   needsReview?: boolean | null;
-  /** 累计播放次数 */
   playCount?: number;
+  liked?: boolean;
 }
 
 export interface Song {
@@ -132,13 +163,12 @@ export interface Song {
   album: { name: string } | null;
   durationMs: number;
   coverUrl: string | null;
-  /** 聚合搜索：来源 */
+  type?: string;
+  bpm?: number | null;
+  mood?: string | null;
   source?: string | null;
-  /** 聚合搜索：来源显示名 */
   sourceLabel?: string | null;
-  /** 是否已在曲库 */
   inLibrary?: boolean;
-  /** 聚合搜索：同曲还出现在哪些来源 */
   alsoIn?: string[];
 }
 

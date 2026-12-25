@@ -1,10 +1,10 @@
 {
   "name": "music-fetcher",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "GPL-3.0-or-later",
   "author": "weihaoyang <83804233+weihaoyang@users.noreply.github.com>",
-  "description": "本地补歌服务原型：搜索 QQ 音乐 -> 触发下载 -> TuneFree 解密 -> 规范化入库",
+  "description": "HBDC 舞曲排曲台（云端排曲 / 扫码点歌 / 大屏同步 / Web Audio 合成预览）与本地补歌服务",
   "type": "commonjs",
   "bin": {
     "music-fetcher": "bin/cli.js"
@@ -12,7 +12,17 @@
   "scripts": {
     "start": "node src/index.js",
     "selftest": "node scripts/selftest.js",
+    "test": "node scripts/run-tests.js",
+    "build": "npm --prefix packages/dance-frontend run build",
     "mock:create": "node scripts/make-mock-mflac.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.10",
+    "typescript": "^5.8.0"
   },
   "engines": {
     "node": ">=18"

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm --prefix packages/dance-frontend install && npm --prefix packages/dance-frontend run build",
+  "outputDirectory": "packages/dance-frontend/dist",
+  "rewrites": [
+    { "source": "/play", "destination": "/index.html" },
+    { "source": "/wall", "destination": "/index.html" },
+    { "source": "/request", "destination": "/index.html" },
+    { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
+  ]
+}

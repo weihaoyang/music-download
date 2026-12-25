@@ -40,8 +40,8 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@types/node": "^26.6.4",
+    "@types/node": "^22.0.0",
     "qq-music-api": "^1.1.2",
-    "typescript": "^7.0.2"
+    "typescript": "^5.8.0"
   }
 }
